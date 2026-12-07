@@ -40,6 +40,12 @@ interface RecordatorioDao {
     @Query("SELECT * FROM recordatorios WHERE userId = :userId ORDER BY fecha ASC")
     fun observarTodos(userId: String): Flow<List<Recordatorio>>
 
+    @Query("SELECT * FROM recordatorios WHERE mascotaId = :mascotaId AND userId = :userId")
+    suspend fun obtenerPorMascota(mascotaId: Int, userId: String): List<Recordatorio>
+
+    @Query("SELECT * FROM recordatorios WHERE fecha > :ahora")
+    suspend fun obtenerFuturos(ahora: Long): List<Recordatorio>
+
     @Delete
     suspend fun eliminar(recordatorio: Recordatorio)
 }

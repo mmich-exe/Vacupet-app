@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.vacupet.data.Mascota
 import com.example.vacupet.data.Perfil
 import com.example.vacupet.data.Recordatorio
+import com.example.vacupet.bluetooth.PetSharePayload
 import com.example.vacupet.repository.AppRepository
+import com.example.vacupet.utils.RecordatorioNotificationScheduler
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -19,7 +21,8 @@ import kotlinx.coroutines.launch
 
 class AppViewModel(
     private val repository: AppRepository,
-    private val userId: String
+    private val userId: String,
+    private val notificationScheduler: RecordatorioNotificationScheduler
 ) : ViewModel() {
 
     /** Parte del estado que no viene de la base de datos. */
@@ -125,8 +128,36 @@ class AppViewModel(
         }
     }
 
+    fun importarMascota(payload: PetSharePayload, onResultado: (Boolean, String?) -> Unit) {
+        if (payload.nombre.isBlank() || payload.especie.isBlank()) {
+            onResultado(false, "La ficha recibida no contiene un nombre o especie válidos.")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                repository.insertarMascota(
+                    Mascota(
+                        userId = userId,
+                        nombre = payload.nombre.trim(),
+                        especie = payload.especie.trim(),
+                        cumpleanos = payload.cumpleanos.trim(),
+                        vacunas = payload.vacunas.trim(),
+                        infoExtra = payload.infoExtra.trim()
+                    )
+                )
+                onResultado(true, null)
+            } catch (exception: Exception) {
+                onResultado(false, "No se pudo guardar la ficha: ${exception.localizedMessage ?: "error desconocido"}")
+            }
+        }
+    }
+
     fun eliminarMascota(mascota: Mascota) {
-        viewModelScope.launch { repository.eliminarMascota(mascota) }
+        viewModelScope.launch {
+            repository.recordatoriosDeMascota(mascota.id, userId)
+                .forEach { notificationScheduler.cancelar(it.id) }
+            repository.eliminarMascota(mascota)
+        }
     }
 
     // ---------- Perfil del usuario ----------
@@ -263,21 +294,24 @@ class AppViewModel(
             return
         }
         viewModelScope.launch {
-            repository.insertarRecordatorio(
-                Recordatorio(
-                    userId = userId,
-                    mascotaId = mascotaId,
-                    fecha = fecha,
-                    motivo = motivo.trim(),
-                    descripcion = descripcion.trim()
-                )
+            val recordatorio = Recordatorio(
+                userId = userId,
+                mascotaId = mascotaId,
+                fecha = fecha,
+                motivo = motivo.trim(),
+                descripcion = descripcion.trim()
             )
+            val id = repository.insertarRecordatorio(recordatorio).toInt()
+            notificationScheduler.programar(recordatorio.copy(id = id))
             local.update { it.copy(erroresRecordatorio = RecordatorioErrores()) }
             onGuardado()
         }
     }
 
     fun eliminarRecordatorio(recordatorio: Recordatorio) {
-        viewModelScope.launch { repository.eliminarRecordatorio(recordatorio) }
+        viewModelScope.launch {
+            notificationScheduler.cancelar(recordatorio.id)
+            repository.eliminarRecordatorio(recordatorio)
+        }
     }
 }

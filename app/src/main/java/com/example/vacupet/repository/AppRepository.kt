@@ -34,6 +34,9 @@ class AppRepository(
         mascotaDao.eliminar(mascota)
     }
 
+    suspend fun recordatoriosDeMascota(mascotaId: Int, userId: String): List<Recordatorio> =
+        recordatorioDao.obtenerPorMascota(mascotaId, userId)
+
     // ----- Perfil del usuario -----
     fun observarPerfil(userId: String): Flow<Perfil?> = perfilDao.observar(userId)
 
@@ -45,9 +48,11 @@ class AppRepository(
     fun observarRecordatorios(userId: String): Flow<List<Recordatorio>> =
         recordatorioDao.observarTodos(userId)
 
-    suspend fun insertarRecordatorio(recordatorio: Recordatorio) {
+    suspend fun insertarRecordatorio(recordatorio: Recordatorio): Long =
         recordatorioDao.insertar(recordatorio)
-    }
+
+    suspend fun obtenerRecordatoriosFuturos(ahora: Long): List<Recordatorio> =
+        recordatorioDao.obtenerFuturos(ahora)
 
     suspend fun eliminarRecordatorio(recordatorio: Recordatorio) {
         recordatorioDao.eliminar(recordatorio)

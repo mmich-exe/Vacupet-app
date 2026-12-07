@@ -1,5 +1,10 @@
 package com.example.vacupet.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,30 +28,35 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.vacupet.components.FondoDegradado
 import com.example.vacupet.components.NaranjaCita
 import com.example.vacupet.components.VacuTopBar
 import com.example.vacupet.components.VerdeVacu
-import com.example.vacupet.components.formatearFecha
-import com.example.vacupet.components.mostrarSelectorFecha
+import com.example.vacupet.components.formatearFechaHora
+import com.example.vacupet.components.mostrarSelectorFechaHora
 import com.example.vacupet.data.Mascota
 import com.example.vacupet.data.Recordatorio
 import com.example.vacupet.viewmodel.RecordatorioErrores
 import java.util.Calendar
+import kotlinx.coroutines.launch
 
 /** Agregar y eliminar recordatorios (citas, vacunas, controles) de una mascota. */
 @Composable
@@ -65,8 +75,22 @@ fun RecordatoriosScreen(
     var motivo by rememberSaveable { mutableStateOf("") }
     var descripcion by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val notificacionesLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (!concedido) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    "No recibirás avisos hasta habilitar las notificaciones en Ajustes."
+                )
+            }
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             VacuTopBar(
                 titulo = "Recordatorios de ${mascota?.nombre ?: ""}".trim(),
@@ -100,20 +124,24 @@ fun RecordatoriosScreen(
                                     set(Calendar.MILLISECOND, 0)
                                 }.timeInMillis
                             }
-                            val abrirSelectorFecha = {
-                                mostrarSelectorFecha(context, minFecha = inicioDeManana) { fecha = it }
+                            val abrirSelectorFechaHora = {
+                                mostrarSelectorFechaHora(
+                                    context,
+                                    minFecha = inicioDeManana,
+                                    fechaInicial = fecha
+                                ) { fecha = it }
                             }
 
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 OutlinedTextField(
-                                    value = fecha?.let { formatearFecha(it) } ?: "",
+                                    value = fecha?.let { formatearFechaHora(it) } ?: "",
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("Fecha de la cita *") },
+                                    label = { Text("Fecha y hora de la cita *") },
                                     isError = errores.fecha != null,
                                     supportingText = { errores.fecha?.let { Text(it) } },
                                     trailingIcon = {
-                                        IconButton(onClick = abrirSelectorFecha) {
+                                        IconButton(onClick = abrirSelectorFechaHora) {
                                             Icon(Icons.Default.DateRange, contentDescription = "Elegir fecha")
                                         }
                                     },
@@ -122,7 +150,7 @@ fun RecordatoriosScreen(
                                 Box(
                                     modifier = Modifier
                                         .matchParentSize()
-                                        .clickable(onClick = abrirSelectorFecha)
+                                        .clickable(onClick = abrirSelectorFechaHora)
                                 )
                             }
                             OutlinedTextField(
@@ -146,10 +174,22 @@ fun RecordatoriosScreen(
                             Button(
                                 onClick = {
                                     if (mascota != null) {
+                                        val datosValidos = fecha?.let { it > System.currentTimeMillis() } == true &&
+                                            motivo.isNotBlank() &&
+                                            descripcion.isNotBlank()
                                         onAgregar(fecha, motivo, descripcion) {
                                             fecha = null
                                             motivo = ""
                                             descripcion = ""
+                                        }
+                                        if (datosValidos &&
+                                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.POST_NOTIFICATIONS
+                                            ) != PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            notificacionesLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                         }
                                     }
                                 },
@@ -184,7 +224,7 @@ fun RecordatoriosScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "${formatearFecha(cita.fecha)} · ${cita.motivo}",
+                                        text = "${formatearFechaHora(cita.fecha)} · ${cita.motivo}",
                                         fontWeight = FontWeight.Bold,
                                         color = NaranjaCita
                                     )

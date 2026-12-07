@@ -3,8 +3,6 @@ package com.example.vacupet.viewmodel
 import com.example.vacupet.data.Mascota
 import com.example.vacupet.data.Perfil
 import com.example.vacupet.data.Recordatorio
-import java.util.Calendar
-
 /** Errores de validación del formulario de mascota (null = campo válido). */
 data class MascotaErrores(
     val nombre: String? = null,
@@ -55,26 +53,22 @@ data class AppUiState(
     val favoritas: List<Mascota>
         get() = mascotas.filter { it.favorito }
 
-    /** Medianoche de hoy: las citas de hoy cuentan como próximas. */
-    private val inicioDeHoy: Long
-        get() = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+    private val ahora: Long
+        get() = System.currentTimeMillis()
 
     fun recordatoriosDe(mascotaId: Int): List<Recordatorio> =
         recordatorios.filter { it.mascotaId == mascotaId }
 
     /** Próxima cita futura de una mascota (la más cercana), o null. */
     fun proximaCita(mascotaId: Int): Recordatorio? =
-        recordatoriosDe(mascotaId).firstOrNull { it.fecha >= inicioDeHoy }
+        recordatoriosDe(mascotaId).firstOrNull { it.fecha >= ahora }
 
     /** Citas futuras de todas las mascotas, ordenadas por fecha (pantalla Agenda). */
     val citasProximas: List<Recordatorio>
-        get() = recordatorios.filter { it.fecha >= inicioDeHoy }
+        get() = recordatorios.filter { it.fecha >= ahora }
 
     val citasPasadas: List<Recordatorio>
-        get() = recordatorios.filter { it.fecha < inicioDeHoy }.sortedByDescending { it.fecha }
+        get() = recordatorios.filter { it.fecha < ahora }.sortedByDescending { it.fecha }
 
     fun mascotaPorId(id: Int): Mascota? = mascotas.find { it.id == id }
 }

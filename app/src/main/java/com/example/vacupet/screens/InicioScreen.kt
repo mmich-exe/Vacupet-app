@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Star
@@ -54,7 +55,8 @@ fun InicioScreen(
     onPerfil: () -> Unit,
     onRazas: () -> Unit,
     onRazasGatos: () -> Unit,
-    onComunidad: () -> Unit
+    onComunidad: () -> Unit,
+    onCompartirMascota: () -> Unit
 ) {
     Scaffold(topBar = { VacuTopBar(titulo = "VacuPet") }) { padding ->
         FondoDegradado(Modifier.padding(padding)) {
@@ -113,6 +115,19 @@ fun InicioScreen(
                     fontWeight = FontWeight.Bold,
                     color = VerdeOscuro
                 )
+
+                MenuCard(
+                    titulo = "Compartir ficha de mascota",
+                    subtitulo = "Envía o recibe una ficha por Bluetooth",
+                    onClick = onCompartirMascota
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Bluetooth,
+                        contentDescription = null,
+                        tint = VerdeVacu,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
 
                 MenuCard(
                     titulo = "Comunidad Vacupet",

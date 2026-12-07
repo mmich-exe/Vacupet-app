@@ -14,6 +14,9 @@ object Rutas {
     const val RAZAS_GATOS = "razas_gatos"
     const val COMUNIDAD = "comunidad"
     const val CREAR_AVISO = "crear_aviso"
+    const val COMPARTIR_MASCOTA = "compartir_mascota?mascotaId={mascotaId}"
+
+    fun compartirMascota(id: Int? = null) = "compartir_mascota?mascotaId=${id ?: -1}"
 
     const val ARG_ID = "id"
 

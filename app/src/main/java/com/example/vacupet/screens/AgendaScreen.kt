@@ -23,7 +23,7 @@ import com.example.vacupet.components.FondoDegradado
 import com.example.vacupet.components.NaranjaCita
 import com.example.vacupet.components.VacuTopBar
 import com.example.vacupet.components.VerdeOscuro
-import com.example.vacupet.components.formatearFecha
+import com.example.vacupet.components.formatearFechaHora
 import com.example.vacupet.data.Recordatorio
 import com.example.vacupet.viewmodel.AppUiState
 
@@ -95,7 +95,7 @@ private fun CitaCard(
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
-                text = "${formatearFecha(cita.fecha)} · $nombreMascota",
+                text = "${formatearFechaHora(cita.fecha)} · $nombreMascota",
                 fontWeight = FontWeight.Bold,
                 color = if (pasada) Color.Gray else NaranjaCita
             )

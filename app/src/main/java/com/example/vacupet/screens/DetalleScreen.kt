@@ -51,6 +51,7 @@ fun DetalleScreen(
     onVolver: () -> Unit,
     onEditar: () -> Unit,
     onRecordatorios: () -> Unit,
+    onCompartir: () -> Unit,
     onFavorito: () -> Unit,
     onEliminar: () -> Unit
 ) {
@@ -144,6 +145,9 @@ fun DetalleScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = VerdeVacu),
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Gestionar recordatorios") }
+                    OutlinedButton(onClick = onCompartir, modifier = Modifier.fillMaxWidth()) {
+                        Text("Compartir ficha por Bluetooth", color = VerdeVacu)
+                    }
                     OutlinedButton(onClick = onEditar, modifier = Modifier.fillMaxWidth()) {
                         Text("Editar mascota", color = VerdeVacu)
                     }

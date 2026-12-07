@@ -10,6 +10,7 @@ import com.example.vacupet.data.AppDatabase
 import com.example.vacupet.navigation.AppNavigation
 import com.example.vacupet.repository.AppRepository
 import com.example.vacupet.ui.theme.VacuPetTheme
+import com.example.vacupet.utils.RecordatorioNotificationScheduler
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,11 +19,12 @@ class MainActivity : ComponentActivity() {
 
         val database = AppDatabase.getInstance(applicationContext)
         val repository = AppRepository(database.mascotaDao(), database.recordatorioDao(), database.perfilDao())
+        val notificationScheduler = RecordatorioNotificationScheduler(applicationContext)
 
         setContent {
             VacuPetTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    AppNavigation(repository = repository)
+                    AppNavigation(repository = repository, notificationScheduler = notificationScheduler)
                 }
             }
         }

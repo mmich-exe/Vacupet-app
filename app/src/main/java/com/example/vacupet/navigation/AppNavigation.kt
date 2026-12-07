@@ -31,6 +31,7 @@ import com.example.vacupet.screens.FavoritosScreen
 import com.example.vacupet.screens.FormularioScreen
 import com.example.vacupet.screens.InicioScreen
 import com.example.vacupet.screens.ListadoScreen
+import com.example.vacupet.screens.CompartirMascotaScreen
 import com.example.vacupet.screens.LoginScreen
 import com.example.vacupet.screens.PerfilEditarScreen
 import com.example.vacupet.screens.PerfilScreen
@@ -40,10 +41,12 @@ import com.example.vacupet.screens.SplashScreen
 import com.example.vacupet.viewmodel.AppViewModel
 import com.example.vacupet.viewmodel.AppViewModelFactory
 import com.example.vacupet.viewmodel.AuthViewModel
+import com.example.vacupet.utils.RecordatorioNotificationScheduler
 
 @Composable
 fun AppNavigation(
     repository: AppRepository,
+    notificationScheduler: RecordatorioNotificationScheduler,
     authViewModel: AuthViewModel = viewModel()
 ) {
     val navController = rememberNavController()
@@ -52,7 +55,10 @@ fun AppNavigation(
     // Un AppViewModel por usuario (key = uid), compartido por todas las pantallas
     // autenticadas. Si no hay sesión es null y las pantallas protegidas no se dibujan.
     val appViewModel: AppViewModel? = auth.uid?.let { uid ->
-        viewModel<AppViewModel>(key = uid, factory = AppViewModelFactory(repository, uid))
+        viewModel<AppViewModel>(
+            key = uid,
+            factory = AppViewModelFactory(repository, uid, notificationScheduler)
+        )
     }
 
     val dogViewModel: DogViewModel = viewModel()
@@ -125,7 +131,27 @@ fun AppNavigation(
                 onPerfil = { navController.navigate(Rutas.PERFIL) },
                 onRazas = { navController.navigate(Rutas.RAZAS) },
                 onRazasGatos = { navController.navigate(Rutas.RAZAS_GATOS) },
-                onComunidad = { navController.navigate(Rutas.COMUNIDAD) }
+                onComunidad = { navController.navigate(Rutas.COMUNIDAD) },
+                onCompartirMascota = { navController.navigate(Rutas.compartirMascota()) }
+            )
+        }
+
+        composable(
+            route = Rutas.COMPARTIR_MASCOTA,
+            arguments = listOf(navArgument("mascotaId") {
+                type = NavType.IntType
+                defaultValue = -1
+            })
+        ) { entry ->
+            val vm = appViewModel ?: return@composable
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            val id = entry.arguments?.getInt("mascotaId") ?: -1
+            CompartirMascotaScreen(
+                mascotas = state.mascotas,
+                mascotaInicialId = id.takeIf { it != -1 },
+                onImportar = vm::importarMascota,
+                onCrearMascota = { navController.navigate(Rutas.formulario()) },
+                onVolver = { navController.popBackStack() }
             )
         }
 
@@ -170,6 +196,7 @@ fun AppNavigation(
                 onVolver = { navController.popBackStack() },
                 onEditar = { navController.navigate(Rutas.formulario(id)) },
                 onRecordatorios = { navController.navigate(Rutas.recordatorios(id)) },
+                onCompartir = { navController.navigate(Rutas.compartirMascota(id)) },
                 onFavorito = { mascota?.let(vm::alternarFavorito) },
                 onEliminar = {
                     mascota?.let(vm::eliminarMascota)

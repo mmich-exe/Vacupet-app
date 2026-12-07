@@ -1,6 +1,7 @@
 package com.example.vacupet.components
 
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -51,6 +52,9 @@ val NaranjaCita = Color(0xFFE65100)
 fun formatearFecha(milisegundos: Long): String =
     SimpleDateFormat("dd/MM/yyyy", Locale("es", "CL")).format(Date(milisegundos))
 
+fun formatearFechaHora(milisegundos: Long): String =
+    SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale("es", "CL")).format(Date(milisegundos))
+
 /** Abre el selector de fecha de Android y devuelve la fecha elegida en milisegundos. */
 fun mostrarSelectorFecha(
     context: Context,
@@ -83,6 +87,48 @@ fun mostrarSelectorFecha(
     }
     if (maxFecha != null) {
         dialog.datePicker.maxDate = maxFecha
+    }
+    dialog.show()
+}
+
+/** Permite elegir la fecha y la hora local de una cita. */
+fun mostrarSelectorFechaHora(
+    context: Context,
+    minFecha: Long? = null,
+    fechaInicial: Long? = null,
+    onFechaHoraElegida: (Long) -> Unit
+) {
+    val inicial = Calendar.getInstance().apply {
+        timeInMillis = fechaInicial ?: minFecha ?: System.currentTimeMillis()
+    }
+    val dialog = DatePickerDialog(
+        context,
+        { _, anio, mes, dia ->
+            val elegida = Calendar.getInstance().apply {
+                set(Calendar.YEAR, anio)
+                set(Calendar.MONTH, mes)
+                set(Calendar.DAY_OF_MONTH, dia)
+            }
+            TimePickerDialog(
+                context,
+                { _, hora, minuto ->
+                    elegida.set(Calendar.HOUR_OF_DAY, hora)
+                    elegida.set(Calendar.MINUTE, minuto)
+                    elegida.set(Calendar.SECOND, 0)
+                    elegida.set(Calendar.MILLISECOND, 0)
+                    onFechaHoraElegida(elegida.timeInMillis)
+                },
+                inicial.get(Calendar.HOUR_OF_DAY).takeIf { fechaInicial != null } ?: 9,
+                inicial.get(Calendar.MINUTE).takeIf { fechaInicial != null } ?: 0,
+                android.text.format.DateFormat.is24HourFormat(context)
+            ).show()
+        },
+        inicial.get(Calendar.YEAR),
+        inicial.get(Calendar.MONTH),
+        inicial.get(Calendar.DAY_OF_MONTH)
+    )
+    if (minFecha != null) {
+        dialog.datePicker.minDate = minFecha
     }
     dialog.show()
 }
